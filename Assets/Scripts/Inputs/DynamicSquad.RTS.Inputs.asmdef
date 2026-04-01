@@ -1,6 +1,6 @@
 {
-    "name": "DynamicSquad.Inputs",
-    "rootNamespace": "DynamicSquad.Inputs",
+    "name": "DynamicSquad.RTS.Inputs",
+    "rootNamespace": "DynamicSquad.RTS.Inputs",
     "references": [
         "GUID:75469ad4d38634e559750d17036d5f7c"
     ],

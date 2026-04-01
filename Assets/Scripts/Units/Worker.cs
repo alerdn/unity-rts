@@ -1,23 +1,26 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-[RequireComponent(typeof(NavMeshAgent))]
-public class Worker : MonoBehaviour
+namespace DynamicSquad.RTS.Units
 {
-    [SerializeField] private Transform _target;
-
-    private NavMeshAgent _agent;
-
-    private void Awake()
+    [RequireComponent(typeof(NavMeshAgent))]
+    public class Worker : MonoBehaviour
     {
-        _agent = GetComponent<NavMeshAgent>();
-    }
+        [SerializeField] private Transform _target;
 
-    private void Update()
-    {
-        if (_target != null)
+        private NavMeshAgent _agent;
+
+        private void Awake()
         {
-            _agent.SetDestination(_target.position);
+            _agent = GetComponent<NavMeshAgent>();
+        }
+
+        private void Update()
+        {
+            if (_target != null)
+            {
+                _agent.SetDestination(_target.position);
+            }
         }
     }
 }

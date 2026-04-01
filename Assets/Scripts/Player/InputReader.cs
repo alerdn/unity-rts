@@ -1,5 +1,5 @@
 using UnityEngine.InputSystem;
-using DynamicSquad.Inputs;
+using DynamicSquad.RTS.Inputs;
 using UnityEngine;
 using System;
 
