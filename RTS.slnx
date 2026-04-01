@@ -1,0 +1,5 @@
+﻿<Solution>
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="DynamicSquad.RTS.Player.csproj" />
+  <Project Path="DynamicSquad.Inputs.csproj" />
+</Solution>

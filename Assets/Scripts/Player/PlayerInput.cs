@@ -1,0 +1,193 @@
+using Unity.Cinemachine;
+using UnityEngine;
+
+namespace DynamicSquad.RTS.Player
+{
+    public class PlayerInput : MonoBehaviour
+    {
+        [Header("References")]
+        [SerializeField] private InputReader _inputReader;
+        [SerializeField] private Rigidbody _cameraTarget;
+        [SerializeField] private CinemachineCamera _cinemachineCamera;
+        [SerializeField] private CameraConfig _cameraConfig;
+
+        private CinemachineFollow _cinemachineFollow;
+        private bool _isZoomingIn;
+        private float _zoomStartTime;
+        private Vector3 _startFollowOffset;
+        private float _rotationStartTime;
+        private Vector3 _targetRotation;
+        private int _currentRotationIndex = 0;
+
+        private void Awake()
+        {
+            if (!_cinemachineCamera.TryGetComponent(out _cinemachineFollow))
+            {
+                Debug.LogError("CinemachineFollow component not found on the CinemachineCamera.");
+            }
+
+            _startFollowOffset = _cinemachineFollow.FollowOffset;
+            Application.targetFrameRate = 60;
+        }
+
+        private void Start()
+        {
+            _inputReader.ZoomEvent += HandleZoomEvent;
+            _inputReader.RotateLeftEvent += HandleRotateLeftEvent;
+            _inputReader.RotateRightEvent += HandleRotateRightEvent;
+
+            Cursor.lockState = CursorLockMode.Confined;
+            Cursor.visible = true;
+
+            _targetRotation = new Vector3(
+               _cameraConfig.RotationValues[_currentRotationIndex].x,
+               _cinemachineFollow.FollowOffset.y,
+               _cameraConfig.RotationValues[_currentRotationIndex].y
+           );
+        }
+
+        private void OnDestroy()
+        {
+            _inputReader.ZoomEvent -= HandleZoomEvent;
+            _inputReader.RotateLeftEvent -= HandleRotateLeftEvent;
+            _inputReader.RotateRightEvent -= HandleRotateRightEvent;
+        }
+
+        private void Update()
+        {
+            HandlePanning();
+            HandleRotation();
+            HandleZooming();
+        }
+
+        private void HandlePanning()
+        {
+            Vector3 forward = Camera.main.transform.forward;
+            forward.y = 0;
+
+            Vector3 right = Camera.main.transform.right;
+            right.y = 0;
+
+            forward.Normalize();
+            right.Normalize();
+
+            Vector2 movementAmount = GetKeyboardMovementAmount();
+            movementAmount += GetMouseMovementAmount();
+
+            Vector3 panDirection = forward * movementAmount.y + right * movementAmount.x;
+
+            _cameraTarget.linearVelocity = panDirection;
+        }
+
+        private Vector2 GetKeyboardMovementAmount()
+        {
+            Vector2 movementAmount = _inputReader.MovementValue;
+            return movementAmount * _cameraConfig.KeyboardPanSpeed;
+        }
+
+        private Vector2 GetMouseMovementAmount()
+        {
+            if (!_cameraConfig.EnableEdgePanning)
+            {
+                return Vector2.zero;
+            }
+
+            Vector2 mousePosition = _inputReader.MousePosition;
+            Vector2 movementAmount = Vector2.zero;
+
+            if (mousePosition.x <= _cameraConfig.EdgePanSize)
+            {
+                movementAmount.x -= 1;
+            }
+            else if (mousePosition.x > Screen.width - _cameraConfig.EdgePanSize)
+            {
+                movementAmount.x += 1;
+            }
+
+            if (mousePosition.y < _cameraConfig.EdgePanSize)
+            {
+                movementAmount.y -= 1;
+            }
+            else if (mousePosition.y >= Screen.height - _cameraConfig.EdgePanSize)
+            {
+                movementAmount.y += 1;
+            }
+
+            return movementAmount * _cameraConfig.MousePanSpeed;
+        }
+
+        private void HandleZooming()
+        {
+            float zoomTime = Mathf.Clamp01((Time.time - _zoomStartTime) * _cameraConfig.ZoomSpeed);
+            Vector3 targetFollowOffset;
+
+            if (_isZoomingIn)
+            {
+                targetFollowOffset = new Vector3(
+                    _cinemachineFollow.FollowOffset.x,
+                    _cameraConfig.MinZoomDistance,
+                    _cinemachineFollow.FollowOffset.z
+                );
+            }
+            else
+            {
+                targetFollowOffset = new Vector3(
+                    _cinemachineFollow.FollowOffset.x,
+                    _startFollowOffset.y,
+                    _cinemachineFollow.FollowOffset.z
+                );
+            }
+
+            _cinemachineFollow.FollowOffset = Vector3.Slerp(
+                _cinemachineFollow.FollowOffset,
+                targetFollowOffset,
+                zoomTime
+            );
+        }
+
+        private void HandleZoomEvent(bool isZoomingIn)
+        {
+            _isZoomingIn = isZoomingIn;
+            _zoomStartTime = Time.time;
+        }
+
+        private void HandleRotateRightEvent()
+        {
+            _rotationStartTime = Time.time;
+            _currentRotationIndex = (_currentRotationIndex + 1) % _cameraConfig.RotationValues.Length;
+
+            _targetRotation = new Vector3(
+                _cameraConfig.RotationValues[_currentRotationIndex].x,
+                _cinemachineFollow.FollowOffset.y,
+                _cameraConfig.RotationValues[_currentRotationIndex].y
+            );
+        }
+
+        private void HandleRotateLeftEvent()
+        {
+            _rotationStartTime = Time.time;
+            _currentRotationIndex = (_currentRotationIndex - 1 + _cameraConfig.RotationValues.Length) % _cameraConfig.RotationValues.Length;
+
+            _targetRotation = new Vector3(
+                _cameraConfig.RotationValues[_currentRotationIndex].x,
+                _cinemachineFollow.FollowOffset.y,
+                _cameraConfig.RotationValues[_currentRotationIndex].y
+            );
+        }
+
+        private void HandleRotation()
+        {
+            if (_targetRotation == Vector3.zero)
+            {
+                return;
+            }
+
+            float rotationTime = Mathf.Clamp01((Time.time - _rotationStartTime) * _cameraConfig.RotationSpeed);
+            _cinemachineFollow.FollowOffset = Vector3.Slerp(
+                _cinemachineFollow.FollowOffset,
+                _targetRotation,
+                rotationTime
+            );
+        }
+    }
+}
