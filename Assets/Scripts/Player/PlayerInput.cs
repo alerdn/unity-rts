@@ -14,6 +14,7 @@ namespace DynamicSquad.RTS.Player
         [SerializeField] private CameraConfig _cameraConfig;
         [SerializeField] private LayerMask _selectableUnitsLayers;
         [SerializeField] private LayerMask _selectableFloorLayers;
+        [SerializeField] private RectTransform _selectionBox;
 
         private CinemachineFollow _cinemachineFollow;
         private bool _isZoomingIn;
@@ -23,6 +24,7 @@ namespace DynamicSquad.RTS.Player
         private Vector3 _targetRotation;
         private int _currentRotationIndex = 0;
         private ISelectable _currentSelected;
+        private Vector2 _startingMousePosition;
 
         private void Awake()
         {
@@ -64,6 +66,7 @@ namespace DynamicSquad.RTS.Player
             HandleZooming();
             HandleLeftClick();
             HandleRightClick();
+            HandleDragSelect();
         }
 
         private void HandlePanning()
@@ -230,6 +233,38 @@ namespace DynamicSquad.RTS.Player
             {
                 moveable.MoveTo(hit.point);
             }
+        }
+
+
+        private void HandleDragSelect()
+        {
+            if (_selectionBox == null)
+            {
+                return;
+            }
+
+            if (Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                _selectionBox.gameObject.SetActive(true);
+                _startingMousePosition = _inputReader.MousePosition;
+            }
+            else if (Mouse.current.leftButton.isPressed && !Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                ResizeSelectionBox();
+            }
+            else if (Mouse.current.leftButton.wasReleasedThisFrame)
+            {
+                _selectionBox.gameObject.SetActive(false);
+            }
+        }
+
+        private void ResizeSelectionBox()
+        {
+            float width = _inputReader.MousePosition.x - _startingMousePosition.x;
+            float height = _inputReader.MousePosition.y - _startingMousePosition.y;
+
+            _selectionBox.anchoredPosition = _startingMousePosition + new Vector2(width, height) / 2;
+            _selectionBox.sizeDelta = new Vector2(Mathf.Abs(width), Mathf.Abs(height));
         }
     }
 }
