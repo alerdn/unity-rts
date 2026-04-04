@@ -4,9 +4,9 @@ using UnityEngine.AI;
 namespace DynamicSquad.RTS.Units
 {
     [RequireComponent(typeof(NavMeshAgent))]
-    public class Worker : MonoBehaviour
+    public class Worker : MonoBehaviour, ISelectable, IMoveable
     {
-        [SerializeField] private Transform _target;
+        [SerializeField] private GameObject _decalProjector;
 
         private NavMeshAgent _agent;
 
@@ -15,12 +15,30 @@ namespace DynamicSquad.RTS.Units
             _agent = GetComponent<NavMeshAgent>();
         }
 
-        private void Update()
+        private void Start()
         {
-            if (_target != null)
+            Deselect();
+        }
+
+        public void Select()
+        {
+            if (_decalProjector != null)
             {
-                _agent.SetDestination(_target.position);
+                _decalProjector.SetActive(true);
             }
+        }
+
+        public void Deselect()
+        {
+            if (_decalProjector != null)
+            {
+                _decalProjector.SetActive(false);
+            }
+        }
+
+        public void MoveTo(Vector3 destination)
+        {
+            _agent.SetDestination(destination);
         }
     }
 }

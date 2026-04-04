@@ -1,5 +1,7 @@
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using DynamicSquad.RTS.Units;
 
 namespace DynamicSquad.RTS.Player
 {
@@ -10,6 +12,8 @@ namespace DynamicSquad.RTS.Player
         [SerializeField] private Rigidbody _cameraTarget;
         [SerializeField] private CinemachineCamera _cinemachineCamera;
         [SerializeField] private CameraConfig _cameraConfig;
+        [SerializeField] private LayerMask _selectableUnitsLayers;
+        [SerializeField] private LayerMask _selectableFloorLayers;
 
         private CinemachineFollow _cinemachineFollow;
         private bool _isZoomingIn;
@@ -18,6 +22,7 @@ namespace DynamicSquad.RTS.Player
         private float _rotationStartTime;
         private Vector3 _targetRotation;
         private int _currentRotationIndex = 0;
+        private ISelectable _currentSelected;
 
         private void Awake()
         {
@@ -27,7 +32,6 @@ namespace DynamicSquad.RTS.Player
             }
 
             _startFollowOffset = _cinemachineFollow.FollowOffset;
-            Application.targetFrameRate = 60;
         }
 
         private void Start()
@@ -58,6 +62,8 @@ namespace DynamicSquad.RTS.Player
             HandlePanning();
             HandleRotation();
             HandleZooming();
+            HandleLeftClick();
+            HandleRightClick();
         }
 
         private void HandlePanning()
@@ -188,6 +194,42 @@ namespace DynamicSquad.RTS.Player
                 _targetRotation,
                 rotationTime
             );
+        }
+
+        private void HandleLeftClick()
+        {
+            if (!Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            _currentSelected?.Deselect();
+            _currentSelected = null;
+
+            if (Physics.Raycast(Camera.main.ScreenPointToRay(_inputReader.MousePosition), out RaycastHit hit, float.MaxValue, _selectableUnitsLayers)
+                && hit.collider.TryGetComponent(out ISelectable selectable))
+            {
+                selectable.Select();
+                _currentSelected = selectable;
+            }
+        }
+
+        private void HandleRightClick()
+        {
+            if (_currentSelected == null || _currentSelected is not IMoveable moveable)
+            {
+                return;
+            }
+
+            if (!Mouse.current.rightButton.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            if (Physics.Raycast(Camera.main.ScreenPointToRay(_inputReader.MousePosition), out RaycastHit hit, float.MaxValue, _selectableFloorLayers))
+            {
+                moveable.MoveTo(hit.point);
+            }
         }
     }
 }
